@@ -1,0 +1,51 @@
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import { reminderSchedule, validTimezone, localDate, reminderKey } from "../src/lib/reminders/calendar";
+import { verificationCode, constantEqual, rawEmail, reminderLink } from "../src/lib/reminders/content";
+import { publishedReminderUrl } from "../src/lib/reminders/config";
+import { workspaceSelectionFromLink } from "../../../lib/api-client-react/src/workspace-scope";
+
+assert.equal(validTimezone("America/New_York"), true);
+assert.equal(validTimezone("Pacific/Pago_Pago"), true);
+assert.equal(validTimezone("UTC"), true);
+for (const zone of ["", "+05:00", "EST", "Mars/Capital", "America/New_York\n"]) assert.equal(validTimezone(zone), false);
+const spring = reminderSchedule("2026-03-09", 1, 2, "America/New_York");
+assert.equal(spring.scheduledAt.toISOString(), "2026-03-08T07:00:00.000Z"); // skipped 02:00 -> 03:00
+assert.equal(spring.expiresAt.toISOString(), "2026-03-09T04:00:00.000Z"); // end of reminder day, not funder cutoff
+const autumn = reminderSchedule("2026-11-02", 1, 1, "America/New_York");
+assert.equal(autumn.scheduledAt.toISOString(), "2026-11-01T05:00:00.000Z"); // first 01:00, only one job
+assert.equal(autumn.expiresAt.toISOString(), "2026-11-02T05:00:00.000Z");
+assert.equal(reminderSchedule("2027-01-01", 1, 9, "UTC").scheduledAt.toISOString(), "2026-12-31T09:00:00.000Z");
+assert.equal(reminderSchedule("2028-03-01", 1, 9, "UTC").scheduledAt.toISOString(), "2028-02-29T09:00:00.000Z");
+assert.equal(reminderSchedule("2026-05-02", 1, 9, "Pacific/Honolulu").scheduledAt.toISOString(), "2026-05-01T19:00:00.000Z");
+assert.equal(localDate(new Date("2026-03-08T04:30:00Z"), "America/New_York"), "2026-03-07");
+assert.equal(localDate(new Date("2026-10-10T02:00:00Z"), "Pacific/Pago_Pago"), "2026-10-09");
+assert.throws(() => reminderSchedule("2026-02-30", 1, 9, "UTC"));
+for (const lead of [0, -1, 31, 1.5]) assert.throws(() => reminderSchedule("2026-10-10", lead, 9, "UTC"));
+assert.throws(() => reminderSchedule("2026-10-10", 1, 24, "UTC"));
+const id = randomUUID(), org = randomUUID();
+const key = reminderKey(org, "member", "grant", id, "2026-10-10", 1);
+assert.equal(key, reminderKey(org, "member", "grant", id, "2026-10-10", 1));
+assert.notEqual(key, reminderKey(org, "member", "grant", id, "2026-10-11", 1));
+assert.notEqual(key, reminderKey(org, "other-member", "grant", id, "2026-10-10", 1));
+const code = verificationCode(id, "fixture@example.invalid", "unit-test-only-secret");
+assert.match(code, /^\d{8}$/);
+assert.equal(code, verificationCode(id, "fixture@example.invalid", "unit-test-only-secret"));
+assert.equal(constantEqual(code, code), true);
+assert.equal(constantEqual(code, "nope"), false);
+assert.throws(() => rawEmail("sender@example.invalid", "victim@example.invalid\r\nBcc: other@example.invalid", id, { subject: "Test", text: "Test" }));
+const raw = Buffer.from(rawEmail("sender@example.invalid", "fixture@example.invalid", id, { subject: "Reminder", text: "Only generic content" }), "base64url").toString();
+assert.ok(raw.includes("From: GrantNorth <sender@example.invalid>"));
+assert.ok(raw.includes(`Message-ID: <municipal-reminder-${id}@municipal-grant-ai.invalid>`));
+assert.equal(raw.includes("multipart"), false);
+const link = new URL(reminderLink("https://published.example.org", org, `/tasks#task-${id}`));
+assert.equal(link.searchParams.get("workspaceId"), org);
+assert.equal(link.hash, `#task-${id}`);
+assert.equal(workspaceSelectionFromLink(link.search), org);
+assert.equal(workspaceSelectionFromLink(""), null);
+assert.equal(workspaceSelectionFromLink("?workspaceId="), "invalid-workspace-link");
+assert.equal(workspaceSelectionFromLink(`?workspaceId=${org}&workspaceId=${org}`), "invalid-workspace-link");
+assert.equal(workspaceSelectionFromLink("?workspaceId=not-a-uuid"), "invalid-workspace-link");
+for (const url of [undefined, "http://example.org", "https://example.replit.dev", "https://example.org/?x=1", "https://name:pass@example.org", "https://127.0.0.1", "https://localhost", "https://example.invalid"]) assert.equal(publishedReminderUrl(url), null);
+assert.equal(publishedReminderUrl("https://published.example.org"), "https://published.example.org");
+console.log("Reminder calendar, DST, verification primitive, MIME, deduplication-key, and deep-link checks passed.");

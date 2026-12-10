@@ -1,0 +1,1108 @@
+openapi: 3.1.0
+info:
+  title: Api
+  version: 1.0.0
+  description: GrantNorth. Municipal resources require sign-in and verified membership. Send X-Municipality-Id to select the workspace shown in the current tab; it is required for workspace-scoped mutations and never grants authorization. Federal opportunities are public information, never a determination of eligibility.
+servers:
+  - url: /api
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      responses:
+        "200": { description: Healthy, content: { application/json: { schema: { $ref: "#/components/schemas/HealthStatus" } } } }
+  /auth/user:
+    get:
+      operationId: getCurrentAuthUser
+      responses:
+        "200": { description: Authentication, content: { application/json: { schema: { $ref: "#/components/schemas/AuthUserEnvelope" } } } }
+  /auth/challenge:
+    get:
+      operationId: getAuthChallenge
+      responses:
+        "200": { description: Browser-bound CSRF challenge for public account operations, content: { application/json: { schema: { $ref: "#/components/schemas/AuthChallenge" } } } }
+  /auth/register:
+    post:
+      operationId: registerAccount
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/AccountRegistration" } } } }
+      responses:
+        "201": { description: Account created; save the recovery code before signing in. Does not establish a session., content: { application/json: { schema: { $ref: "#/components/schemas/AccountRecoveryCode" } } } }
+        "400": { description: Invalid account details }
+        "403": { description: Browser challenge required }
+        "409": { description: Account could not be created }
+        "429": { description: Too many attempts }
+  /auth/sign-in:
+    post:
+      operationId: signInAccount
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/AccountCredentials" } } } }
+      responses:
+        "200": { description: Authenticated using a secure HttpOnly session cookie, content: { application/json: { schema: { $ref: "#/components/schemas/AuthUserEnvelope" } } } }
+        "401": { description: Email or password incorrect }
+        "403": { description: Browser challenge required }
+        "429": { description: Too many attempts }
+  /auth/sign-out:
+    post:
+      operationId: signOutAccount
+      responses:
+        "200": { description: Current session invalidated, content: { application/json: { schema: { $ref: "#/components/schemas/Success" } } } }
+  /auth/recover:
+    post:
+      operationId: recoverAccount
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/AccountRecovery" } } } }
+      responses:
+        "200": { description: Password changed and all sessions revoked. Old recovery code is consumed; save the replacement before signing in., content: { application/json: { schema: { $ref: "#/components/schemas/AccountRecoveryCode" } } } }
+        "400": { description: Invalid recovery details }
+        "403": { description: Browser challenge required }
+        "429": { description: Too many attempts }
+  /auth/account:
+    get:
+      operationId: getAccountSecurity
+      responses:
+        "200": { description: Signed-in account security status; never returns password or recovery hashes, content: { application/json: { schema: { $ref: "#/components/schemas/AccountSecurity" } } } }
+        "401": { description: Sign-in required }
+  /auth/account/password:
+    post:
+      operationId: setAccountPassword
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/AccountPasswordChange" } } } }
+      responses:
+        "200": { description: "Password set; other sessions revoked, current session rotated, and a new recovery code issued", content: { application/json: { schema: { $ref: "#/components/schemas/AccountRecoveryCode" } } } }
+        "400": { description: Invalid password or missing login email }
+        "401": { description: Sign-in required }
+        "403": { description: Current password or CSRF check failed }
+        "429": { description: Too many attempts }
+  /auth/account/recovery-code:
+    post:
+      operationId: rotateAccountRecoveryCode
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/AccountPasswordConfirmation" } } } }
+      responses:
+        "200": { description: New one-time recovery code; previous code invalidated, content: { application/json: { schema: { $ref: "#/components/schemas/AccountRecoveryCode" } } } }
+        "401": { description: Sign-in required }
+        "403": { description: Current password or CSRF check failed }
+  /login:
+    get:
+      operationId: beginBrowserLogin
+      parameters:
+        - { name: returnTo, in: query, schema: { type: string } }
+      responses:
+        "302": { description: Redirect to the app's own sign-in page; no external identity provider }
+  /callback:
+    get:
+      operationId: handleBrowserLoginCallback
+      responses:
+        "302": { description: Legacy link redirects to local sign-in; no new external accounts are accepted }
+  /logout:
+    get:
+      operationId: logoutBrowserSession
+      parameters:
+        - { name: returnTo, in: query, schema: { type: string } }
+      responses:
+        "302": { description: Redirect to a local confirmation page; GET does not change authentication }
+  /workspace:
+    get:
+      operationId: getWorkspace
+      responses:
+        "200": { description: Authenticated workspace context or empty onboarding context; never creates data, content: { application/json: { schema: { $ref: "#/components/schemas/Workspace" } } } }
+        "401": { description: Sign-in required }
+  /workspace/switch:
+    post:
+      operationId: switchWorkspace
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/WorkspaceSelection" } } } }
+      responses:
+        "200": { description: Selected workspace, content: { application/json: { schema: { $ref: "#/components/schemas/Workspace" } } } }
+  /municipalities:
+    get:
+      operationId: listMunicipalities
+      responses:
+        "200": { description: Memberships, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/MunicipalityMembership" } } } } }
+    post:
+      operationId: createMunicipality
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/MunicipalityInput" } } } }
+      responses:
+        "201": { description: Created municipality, content: { application/json: { schema: { $ref: "#/components/schemas/Municipality" } } } }
+  /municipality:
+    get:
+      operationId: getMunicipality
+      responses:
+        "200": { description: Municipal profile, content: { application/json: { schema: { $ref: "#/components/schemas/Municipality" } } } }
+    put:
+      operationId: updateMunicipality
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/MunicipalityInput" } } } }
+      responses:
+        "200": { description: Admin-only profile update, content: { application/json: { schema: { $ref: "#/components/schemas/Municipality" } } } }
+  /members:
+    get:
+      operationId: listMembers
+      responses:
+        "200": { description: Members, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Member" } } } } }
+  /members/{id}:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    patch:
+      operationId: updateMember
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/MemberRoleInput" } } } }
+      responses:
+        "200": { description: Updated role, content: { application/json: { schema: { $ref: "#/components/schemas/Success" } } } }
+    delete:
+      operationId: removeMember
+      responses:
+        "200": { description: Removed member, content: { application/json: { schema: { $ref: "#/components/schemas/Success" } } } }
+  /invitations:
+    post:
+      operationId: createInvitation
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/MemberRoleInput" } } } }
+      responses:
+        "201": { description: Single-use invitation; share securely, content: { application/json: { schema: { $ref: "#/components/schemas/Invitation" } } } }
+  /invitations/join:
+    post:
+      operationId: joinMunicipality
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/InvitationAcceptance" } } } }
+      responses:
+        "200": { description: Joined workspace, content: { application/json: { schema: { $ref: "#/components/schemas/WorkspaceJoinResult" } } } }
+  /reminders/settings:
+    get:
+      operationId: getReminderSettings
+      responses:
+        "200": { description: Your preferences and truthful delivery readiness in the selected municipality, content: { application/json: { schema: { $ref: "#/components/schemas/ReminderSettings" } } } }
+    put:
+      operationId: updateReminderPreferences
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/ReminderPreferencesInput" } } } }
+      responses:
+        "200": { description: Saved personal opt-in preferences, content: { application/json: { schema: { $ref: "#/components/schemas/ReminderSettings" } } } }
+        "409": { description: Verify your account email and choose a workspace timezone before opting in }
+  /reminders/timezone:
+    put:
+      operationId: updateReminderTimezone
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/ReminderTimezoneInput" } } } }
+      responses:
+        "200": { description: Admin-selected IANA workspace timezone, content: { application/json: { schema: { $ref: "#/components/schemas/ReminderSettings" } } } }
+        "403": { description: Administrator required }
+  /reminders/verification:
+    post:
+      operationId: requestReminderVerification
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/ReminderActionConsent" } } } }
+      responses:
+        "202": { description: Verification email queued to your current account email; not a sent confirmation, content: { application/json: { schema: { $ref: "#/components/schemas/ReminderDelivery" } } } }
+        "429": { description: Verification rate limit reached }
+        "503": { description: Email service is not activated or ready; no email queued }
+  /reminders/verification/confirm:
+    post:
+      operationId: confirmReminderVerification
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/ReminderVerificationInput" } } } }
+      responses:
+        "200": { description: Email verified for this membership; reminders remain off until explicitly enabled, content: { application/json: { schema: { $ref: "#/components/schemas/ReminderSettings" } } } }
+        "400": { description: Code invalid or expired }
+  /reminders/test:
+    post:
+      operationId: sendReminderTest
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/ReminderTestInput" } } } }
+      responses:
+        "202": { description: Explicitly authorized test queued to your verified account email, content: { application/json: { schema: { $ref: "#/components/schemas/ReminderDelivery" } } } }
+        "409": { description: Verified recipient required }
+        "503": { description: Email delivery unavailable }
+  /reminders/deliveries:
+    get:
+      operationId: listReminderDeliveries
+      responses:
+        "200": { description: "Your latest 100 reminder records in this municipality; accepted means Gmail accepted the message, not inbox delivery", content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/ReminderDelivery" } } } } }
+  /reminders/deliveries/{id}/retry:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    post:
+      operationId: retryReminderDelivery
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/ReminderActionConsent" } } } }
+      responses:
+        "200": { description: Safely rejected delivery requeued after revalidation; ambiguous sends cannot be retried, content: { application/json: { schema: { $ref: "#/components/schemas/ReminderDelivery" } } } }
+        "409": { description: Not safely retryable or no longer eligible }
+  /reminders/deliveries/{id}/recheck:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    post:
+      operationId: recheckReminderDelivery
+      responses:
+        "200": { description: Read back this exact message from Gmail Sent without resending it, content: { application/json: { schema: { $ref: "#/components/schemas/ReminderDelivery" } } } }
+        "503": { description: Provider could not be checked }
+  /dashboard:
+    get:
+      operationId: getDashboard
+      responses:
+        "200": { description: "Workspace-derived totals, deadlines, and recent work", content: { application/json: { schema: { $ref: "#/components/schemas/Dashboard" } } } }
+  /activity:
+    get:
+      operationId: listActivity
+      responses:
+        "200": { description: Latest 50 changes, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Activity" } } } } }
+  /projects:
+    get:
+      operationId: listProjects
+      parameters:
+        - { name: q, in: query, schema: { type: string, maxLength: 200 } }
+        - { name: sector, in: query, schema: { type: string } }
+        - { name: status, in: query, schema: { type: string } }
+      responses:
+        "200": { description: Projects, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Project" } } } } }
+    post:
+      operationId: createProject
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/ProjectInput" } } } }
+      responses:
+        "201": { description: Project, content: { application/json: { schema: { $ref: "#/components/schemas/Project" } } } }
+  /projects/{id}:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    get:
+      operationId: getProject
+      responses:
+        "200": { description: Project, content: { application/json: { schema: { $ref: "#/components/schemas/Project" } } } }
+    put:
+      operationId: updateProject
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/ProjectInput" } } } }
+      responses:
+        "200": { description: Updated project, content: { application/json: { schema: { $ref: "#/components/schemas/Project" } } } }
+    delete:
+      operationId: deleteProject
+      responses:
+        "200": { description: Admin-only delete; linked pipeline records must be unlinked first, content: { application/json: { schema: { $ref: "#/components/schemas/Success" } } } }
+  /projects/{id}/matches:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    get:
+      operationId: getProjectMatches
+      responses:
+        "200": { description: "Evidence-based, non-binding fit assessment", content: { application/json: { schema: { $ref: "#/components/schemas/MatchCollection" } } } }
+  /grants:
+    get:
+      operationId: searchGrants
+      parameters:
+        - { name: q, in: query, schema: { type: string, maxLength: 200 } }
+        - { name: source, in: query, schema: { type: string, enum: [federal, state, state_feed], default: federal } }
+        - { name: state, in: query, description: "State feed geography; defaults to the selected municipality's state. Unsupported states are explicitly reported, never substituted.", schema: { type: string, pattern: "^[A-Z]{2}$" } }
+        - { name: status, in: query, schema: { type: string, enum: [posted, forecasted, closed, archived, unknown, all], default: posted } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1, maximum: 1000, default: 1 } }
+        - { name: pageSize, in: query, schema: { type: integer, minimum: 1, maximum: 25, default: 12 } }
+      responses:
+        "200": { description: "Official federal/state feed results or tenant-entered state records. State feed outages and unsupported coverage are explicit in cacheStatus and sources.", content: { application/json: { schema: { $ref: "#/components/schemas/GrantSearch" } } } }
+        "503": { description: Grants.gov unavailable, content: { application/json: { schema: { $ref: "#/components/schemas/ErrorEnvelope" } } } }
+    post:
+      operationId: createStateGrant
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/StateGrantInput" } } } }
+      responses:
+        "201": { description: Manually entered state grant, content: { application/json: { schema: { $ref: "#/components/schemas/Opportunity" } } } }
+  /grants/sources:
+    get:
+      operationId: listGrantSources
+      responses:
+        "200": { description: "Connected state feed coverage and last retrieval health; reading this list does not refresh providers", content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/GrantFeedStatus" } } } } }
+  /grants/import:
+    post:
+      operationId: importStateGrants
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/CsvInput" } } } }
+      responses:
+        "200": { description: Validated atomic import or row-level errors, content: { application/json: { schema: { $ref: "#/components/schemas/CsvResult" } } } }
+  /grants/{id}:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    get:
+      operationId: getGrant
+      responses:
+        "200": { description: Official opportunity details or tenant-owned manual record, content: { application/json: { schema: { $ref: "#/components/schemas/Opportunity" } } } }
+    put:
+      operationId: updateStateGrant
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/StateGrantInput" } } } }
+      responses:
+        "200": { description: Manual record updated, content: { application/json: { schema: { $ref: "#/components/schemas/Opportunity" } } } }
+    delete:
+      operationId: deleteStateGrant
+      responses:
+        "200": { description: Manual record deleted, content: { application/json: { schema: { $ref: "#/components/schemas/Success" } } } }
+  /pipeline:
+    get:
+      operationId: listPipeline
+      parameters:
+        - { name: stage, in: query, schema: { $ref: "#/components/schemas/Stage" } }
+        - { name: projectId, in: query, schema: { type: string } }
+      responses:
+        "200": { description: Saved grants, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/PipelineRecord" } } } } }
+    post:
+      operationId: saveGrant
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/PipelineInput" } } } }
+      responses:
+        "201": { description: Saved to pipeline, content: { application/json: { schema: { $ref: "#/components/schemas/PipelineRecord" } } } }
+  /pipeline/{id}:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    get:
+      operationId: getPipelineRecord
+      responses:
+        "200": { description: Saved grant with audit history, content: { application/json: { schema: { $ref: "#/components/schemas/PipelineRecord" } } } }
+    patch:
+      operationId: updatePipelineRecord
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/PipelineUpdate" } } } }
+      responses:
+        "200": { description: Updated grant, content: { application/json: { schema: { $ref: "#/components/schemas/PipelineRecord" } } } }
+    delete:
+      operationId: deletePipelineRecord
+      responses:
+        "200": { description: Admin-only removal including application and tasks; actual awards prevent removal, content: { application/json: { schema: { $ref: "#/components/schemas/Success" } } } }
+  /applications:
+    get:
+      operationId: listApplications
+      responses:
+        "200": { description: Application drafts, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Application" } } } } }
+    post:
+      operationId: createApplication
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/ApplicationInput" } } } }
+      responses:
+        "201": { description: New draft with required sections and checklist, content: { application/json: { schema: { $ref: "#/components/schemas/Application" } } } }
+  /applications/{id}:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    get:
+      operationId: getApplication
+      responses:
+        "200": { description: Application workspace, content: { application/json: { schema: { $ref: "#/components/schemas/Application" } } } }
+    patch:
+      operationId: updateApplication
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/ApplicationUpdate" } } } }
+      responses:
+        "200": { description: Saved draft, content: { application/json: { schema: { $ref: "#/components/schemas/Application" } } } }
+        "409": { description: Another edit changed this draft; load and review the latest version before retrying }
+  /applications/{id}/draft:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    post:
+      operationId: generateApplicationDraft
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/DraftInput" } } } }
+      responses:
+        "200": { description: "AI suggestion, not automatically saved or submitted", content: { application/json: { schema: { $ref: "#/components/schemas/DraftSuggestion" } } } }
+  /applications/{id}/export:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    get:
+      operationId: exportApplication
+      parameters:
+        - { name: format, in: query, schema: { type: string, enum: [markdown, html], default: markdown } }
+        - { name: workspaceId, in: query, description: Explicit workspace selector for a browser download; membership is verified, schema: { type: string } }
+      responses:
+        "200": { description: Saved working draft as Markdown or printable HTML; not an official submission, content: { text/markdown: { schema: { type: string } }, text/html: { schema: { type: string } } } }
+  /applications/{id}/documents/upload:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    post:
+      operationId: requestDocumentUpload
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/DocumentInput" } } } }
+      responses:
+        "201": { description: Authenticated private upload intent, content: { application/json: { schema: { $ref: "#/components/schemas/DocumentUpload" } } } }
+  /documents/{id}/complete:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    post:
+      operationId: completeDocumentUpload
+      responses:
+        "200": { description: Verified upload, content: { application/json: { schema: { $ref: "#/components/schemas/Document" } } } }
+  /documents/{id}/download:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    get:
+      operationId: downloadDocument
+      responses:
+        "200": { description: Tenant-authorized attachment, content: { application/octet-stream: { schema: { type: string, format: binary } } } }
+  /documents/{id}:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    delete:
+      operationId: deleteDocument
+      responses:
+        "200": { description: Deleted document, content: { application/json: { schema: { $ref: "#/components/schemas/Success" } } } }
+  /awards:
+    get:
+      operationId: listAwards
+      responses:
+        "200": { description: Recorded awards, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Award" } } } } }
+    post:
+      operationId: createAward
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/AwardInput" } } } }
+      responses:
+        "201": { description: Actual award recorded, content: { application/json: { schema: { $ref: "#/components/schemas/Award" } } } }
+  /awards/{id}:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    get:
+      operationId: getAward
+      responses:
+        "200": { description: Award tracking, content: { application/json: { schema: { $ref: "#/components/schemas/Award" } } } }
+    patch:
+      operationId: updateAward
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/AwardUpdate" } } } }
+      responses:
+        "200": { description: Award updated, content: { application/json: { schema: { $ref: "#/components/schemas/Award" } } } }
+    delete:
+      operationId: deleteAward
+      responses:
+        "200": { description: Admin-only removal of award and tracking records, content: { application/json: { schema: { $ref: "#/components/schemas/Success" } } } }
+  /awards/{id}/expenses:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    post:
+      operationId: createExpense
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/ExpenseInput" } } } }
+      responses:
+        "201": { description: Spending recorded, content: { application/json: { schema: { $ref: "#/components/schemas/Expense" } } } }
+  /expenses/{id}:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    put:
+      operationId: updateExpense
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/ExpenseInput" } } } }
+      responses:
+        "200": { description: Spending corrected, content: { application/json: { schema: { $ref: "#/components/schemas/Expense" } } } }
+    delete:
+      operationId: deleteExpense
+      responses:
+        "200": { description: Spending removed, content: { application/json: { schema: { $ref: "#/components/schemas/Success" } } } }
+  /awards/{id}/milestones:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    post:
+      operationId: createMilestone
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/MilestoneInput" } } } }
+      responses:
+        "201": { description: Reporting milestone or deliverable, content: { application/json: { schema: { $ref: "#/components/schemas/Milestone" } } } }
+  /milestones/{id}:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    put:
+      operationId: updateMilestone
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/MilestoneInput" } } } }
+      responses:
+        "200": { description: Milestone updated, content: { application/json: { schema: { $ref: "#/components/schemas/Milestone" } } } }
+    delete:
+      operationId: deleteMilestone
+      responses:
+        "200": { description: Milestone removed, content: { application/json: { schema: { $ref: "#/components/schemas/Success" } } } }
+  /tasks:
+    get:
+      operationId: listTasks
+      parameters:
+        - { name: pipelineId, in: query, schema: { type: string } }
+      responses:
+        "200": { description: Assigned tasks, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Task" } } } } }
+    post:
+      operationId: createTask
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/TaskInput" } } } }
+      responses:
+        "201": { description: Task created, content: { application/json: { schema: { $ref: "#/components/schemas/Task" } } } }
+  /tasks/{id}:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    put:
+      operationId: updateTask
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/TaskInput" } } } }
+      responses:
+        "200": { description: Task updated, content: { application/json: { schema: { $ref: "#/components/schemas/Task" } } } }
+    delete:
+      operationId: deleteTask
+      responses:
+        "200": { description: Task removed, content: { application/json: { schema: { $ref: "#/components/schemas/Success" } } } }
+components:
+  parameters:
+    Id: { name: id, in: path, required: true, schema: { type: string, minLength: 1, maxLength: 100 } }
+  schemas:
+    HealthStatus:
+      type: object
+      required: [status]
+      properties: { status: { type: string } }
+    Success:
+      type: object
+      required: [success]
+      properties: { success: { type: boolean } }
+    ErrorEnvelope:
+      type: object
+      required: [error]
+      properties: { error: { type: string } }
+    AuthUser:
+      type: object
+      required: [id, email, firstName, lastName, profileImageUrl]
+      properties:
+        id: { type: string }
+        email: { type: [string, "null"] }
+        firstName: { type: [string, "null"] }
+        lastName: { type: [string, "null"] }
+        profileImageUrl: { type: [string, "null"] }
+        hasPassword: { type: boolean, description: Whether this account has app-owned password credentials }
+    AuthUserEnvelope:
+      type: object
+      required: [user]
+      properties:
+        user: { oneOf: [{ $ref: "#/components/schemas/AuthUser" }, { type: "null" }] }
+    AuthChallenge:
+      type: object
+      required: [csrfToken]
+      properties:
+        csrfToken: { type: string }
+    AccountRegistration:
+      type: object
+      required: [name, email, password]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 120 }
+        email: { type: string, format: email, maxLength: 254 }
+        password: { type: string, minLength: 12, maxLength: 128 }
+    AccountCredentials:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string, format: email, maxLength: 254 }
+        password: { type: string, minLength: 1, maxLength: 128 }
+    AccountRecovery:
+      type: object
+      required: [email, recoveryCode, newPassword]
+      properties:
+        email: { type: string, format: email, maxLength: 254 }
+        recoveryCode: { type: string, minLength: 1, maxLength: 128 }
+        newPassword: { type: string, minLength: 12, maxLength: 128 }
+    AccountRecoveryCode:
+      type: object
+      required: [email, recoveryCode]
+      properties:
+        email: { type: string }
+        recoveryCode: { type: string, description: Secret shown only in this response. Never persist in browser storage or logs. }
+    AccountSecurity:
+      type: object
+      required: [email, passwordEnabled]
+      properties:
+        email: { type: [string, "null"] }
+        passwordEnabled: { type: boolean }
+    AccountPasswordChange:
+      type: object
+      required: [newPassword]
+      properties:
+        newPassword: { type: string, minLength: 12, maxLength: 128 }
+        currentPassword: { type: string, minLength: 1, maxLength: 128 }
+        email: { type: string, format: email, maxLength: 254, description: Only used to enroll a legacy signed-in account that has no email }
+    AccountPasswordConfirmation:
+      type: object
+      required: [currentPassword]
+      properties:
+        currentPassword: { type: string, minLength: 1, maxLength: 128 }
+    Role: { type: string, enum: [Admin, Member] }
+    Stage: { type: string, enum: [Identified, Evaluating, Preparing, Submitted, Awarded, Declined, Closed] }
+    Workspace:
+      type: object
+      required: [municipality, role, isDemo, userName, needsOnboarding, aiEnabled, documentUploadsEnabled]
+      properties:
+        municipality: { oneOf: [{ $ref: "#/components/schemas/Municipality" }, { type: "null" }] }
+        role: { oneOf: [{ $ref: "#/components/schemas/Role" }, { type: "null" }] }
+        isDemo: { type: boolean }
+        userName: { type: string }
+        needsOnboarding: { type: boolean }
+        aiEnabled: { type: boolean }
+        documentUploadsEnabled: { type: boolean }
+    WorkspaceSelection:
+      type: object
+      required: [municipalityId]
+      properties: { municipalityId: { type: string } }
+    MunicipalityInput:
+      type: object
+      required: [name, state, county, population, contactName, contactEmail, contactPhone, address, website, priorities, applicationInfo, uei]
+      properties:
+        name: { type: string, minLength: 2, maxLength: 200 }
+        state: { type: string, pattern: "^[A-Z]{2}$" }
+        county: { type: string, maxLength: 150 }
+        population: { type: integer, minimum: 0, maximum: 50000000 }
+        contactName: { type: string, maxLength: 150 }
+        contactEmail: { type: string, maxLength: 250 }
+        contactPhone: { type: string, maxLength: 50 }
+        address: { type: string, maxLength: 500 }
+        website: { type: string, maxLength: 1000 }
+        priorities: { type: array, maxItems: 20, items: { type: string, maxLength: 150 } }
+        applicationInfo: { type: string, maxLength: 20000 }
+        uei: { type: string, maxLength: 30 }
+    Municipality:
+      allOf:
+        - $ref: "#/components/schemas/MunicipalityInput"
+        - type: object
+          required: [id, isDemo, updatedAt]
+          properties:
+            id: { type: string }
+            isDemo: { type: boolean }
+            updatedAt: { type: string }
+    MunicipalityMembership:
+      type: object
+      required: [id, name, role]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        role: { $ref: "#/components/schemas/Role" }
+    Member:
+      type: object
+      required: [id, name, email, role]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        email: { type: [string, "null"] }
+        role: { $ref: "#/components/schemas/Role" }
+    MemberRoleInput:
+      type: object
+      required: [role]
+      properties: { role: { $ref: "#/components/schemas/Role" } }
+    Invitation:
+      type: object
+      required: [code, expiresAt, role]
+      properties:
+        code: { type: string }
+        expiresAt: { type: string }
+        role: { $ref: "#/components/schemas/Role" }
+    InvitationAcceptance:
+      type: object
+      required: [code]
+      properties: { code: { type: string, minLength: 16, maxLength: 200 } }
+    ProjectInput:
+      type: object
+      required: [title, description, sector, budget, fundingRequired, matchAvailable, location, timeline, status]
+      properties:
+        title: { type: string, minLength: 2, maxLength: 200 }
+        description: { type: string, maxLength: 20000 }
+        sector: { type: string, enum: [Water, Infrastructure, Parks, Public safety, Housing, Transportation, Environment, Community development, Other] }
+        budget: { type: number, minimum: 0, maximum: 100000000000 }
+        fundingRequired: { type: number, minimum: 0, maximum: 100000000000 }
+        matchAvailable: { type: number, minimum: 0, maximum: 100000000000 }
+        location: { type: string, maxLength: 500 }
+        timeline: { type: string, maxLength: 2000 }
+        status: { type: string, enum: [Planning, Seeking funding, In progress, Completed, On hold] }
+        startDate: { type: [string, "null"], pattern: "^\\d{4}-\\d{2}-\\d{2}$" }
+        endDate: { type: [string, "null"], pattern: "^\\d{4}-\\d{2}-\\d{2}$" }
+    Project:
+      allOf:
+        - $ref: "#/components/schemas/ProjectInput"
+        - type: object
+          required: [id, createdAt, updatedAt, savedGrants, isDemo]
+          properties:
+            id: { type: string }
+            createdAt: { type: string }
+            updatedAt: { type: string }
+            savedGrants: { type: integer }
+            isDemo: { type: boolean }
+    Opportunity:
+      type: object
+      required: [id, title, agency, number, source, sourceUrl, status, deadline, fundingMin, fundingMax, description, eligibility, eligibleApplicantTypes, category, states, requiresMatch, matchPercent, postedDate, updatedAt, lastCheckedAt, isDemo, savedId, warning]
+      properties:
+        id: { type: string }
+        title: { type: string }
+        agency: { type: string }
+        number: { type: string }
+        source: { type: string, enum: [federal, state, state_feed, demo] }
+        sourceUrl: { type: [string, "null"] }
+        status: { type: string, enum: [Open, Forecasted, Closed, Archived, Unknown] }
+        deadline: { type: [string, "null"] }
+        fundingMin: { type: [number, "null"] }
+        fundingMax: { type: [number, "null"] }
+        description: { type: string }
+        eligibility: { type: [string, "null"] }
+        eligibleApplicantTypes: { type: array, items: { type: string } }
+        category: { type: string }
+        states: { type: array, items: { type: string } }
+        requiresMatch: { type: [boolean, "null"] }
+        matchPercent: { type: [number, "null"] }
+        postedDate: { type: [string, "null"] }
+        updatedAt: { type: [string, "null"] }
+        lastCheckedAt: { type: string }
+        isDemo: { type: boolean }
+        savedId: { type: [string, "null"] }
+        warning: { type: [string, "null"] }
+        provenance: { $ref: "#/components/schemas/GrantProvenance" }
+    GrantProvenance:
+      type: object
+      required: [method, publisher, sourceId, recordId, catalogUrl, feedUrl]
+      properties:
+        method: { type: string, enum: [api, manual, csv] }
+        publisher: { type: string }
+        sourceId: { type: [string, "null"] }
+        recordId: { type: [string, "null"] }
+        catalogUrl: { type: [string, "null"] }
+        feedUrl: { type: [string, "null"] }
+    GrantFeedStatus:
+      type: object
+      required: [id, name, state, stateName, catalogUrl, feedUrl, coverage, refreshIntervalMinutes, status, lastSuccessfulRetrieval, lastAttemptedRetrieval, nextCheckAt, warning]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        state: { type: string }
+        stateName: { type: string }
+        catalogUrl: { type: string }
+        feedUrl: { type: string }
+        coverage: { type: string }
+        refreshIntervalMinutes: { type: integer }
+        status: { type: string, enum: [not_checked, live, cached, stale, unavailable] }
+        lastSuccessfulRetrieval: { type: [string, "null"] }
+        lastAttemptedRetrieval: { type: [string, "null"] }
+        nextCheckAt: { type: [string, "null"] }
+        warning: { type: [string, "null"] }
+    GrantSearch:
+      type: object
+      required: [items, total, page, pageSize, lastUpdated, cacheStatus, warning]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/Opportunity" } }
+        total: { type: integer }
+        page: { type: integer }
+        pageSize: { type: integer }
+        lastUpdated: { type: [string, "null"] }
+        cacheStatus: { type: string, enum: [live, cached, stale, local, unavailable, unsupported] }
+        warning: { type: [string, "null"] }
+        sources: { type: array, items: { $ref: "#/components/schemas/GrantFeedStatus" } }
+    StateGrantInput:
+      type: object
+      required: [title, agency, state, category, description]
+      properties:
+        title: { type: string, minLength: 2, maxLength: 500 }
+        agency: { type: string, minLength: 2, maxLength: 250 }
+        state: { type: string, pattern: "^[A-Z]{2}$" }
+        category: { type: string, maxLength: 150 }
+        description: { type: string, maxLength: 30000 }
+        number: { type: string, maxLength: 150 }
+        sourceUrl: { type: [string, "null"], maxLength: 2000 }
+        status: { type: string, enum: [Open, Forecasted, Closed, Archived, Unknown], default: Open }
+        deadline: { type: [string, "null"], pattern: "^\\d{4}-\\d{2}-\\d{2}$" }
+        fundingMin: { type: [number, "null"], minimum: 0, maximum: 100000000000 }
+        fundingMax: { type: [number, "null"], minimum: 0, maximum: 100000000000 }
+        eligibility: { type: [string, "null"], maxLength: 20000 }
+        eligibleApplicantTypes: { type: array, maxItems: 50, items: { type: string, maxLength: 200 } }
+        requiresMatch: { type: [boolean, "null"] }
+        matchPercent: { type: [number, "null"], minimum: 0, maximum: 100 }
+    CsvInput:
+      type: object
+      required: [csv]
+      properties: { csv: { type: string, minLength: 1, maxLength: 500000 } }
+    CsvResult:
+      type: object
+      required: [imported, errors]
+      properties:
+        imported: { type: integer }
+        errors: { type: array, items: { type: string } }
+    MatchAssessment:
+      type: object
+      required: [score, reasons, disqualifiers, unknowns, disclaimer]
+      properties:
+        score: { type: integer, minimum: 0, maximum: 100 }
+        reasons: { type: array, items: { type: string } }
+        disqualifiers: { type: array, items: { type: string } }
+        unknowns: { type: array, items: { type: string } }
+        disclaimer: { type: string }
+    MatchedOpportunity:
+      type: object
+      required: [opportunity, match]
+      properties:
+        opportunity: { $ref: "#/components/schemas/Opportunity" }
+        match: { $ref: "#/components/schemas/MatchAssessment" }
+    MatchCollection:
+      type: object
+      required: [projectId, items, lastUpdated, warning]
+      properties:
+        projectId: { type: string }
+        items: { type: array, items: { $ref: "#/components/schemas/MatchedOpportunity" } }
+        lastUpdated: { type: string }
+        warning: { type: [string, "null"] }
+    PipelineInput:
+      type: object
+      required: [opportunityId]
+      properties:
+        opportunityId: { type: string, maxLength: 100 }
+        projectId: { type: [string, "null"] }
+        owner: { type: string, maxLength: 200 }
+        notes: { type: string, maxLength: 20000 }
+    PipelineUpdate:
+      type: object
+      properties:
+        stage: { $ref: "#/components/schemas/Stage" }
+        projectId: { type: [string, "null"] }
+        owner: { type: string, maxLength: 200 }
+        notes: { type: string, maxLength: 20000 }
+        dueDate: { type: [string, "null"], pattern: "^\\d{4}-\\d{2}-\\d{2}$" }
+        submissionDate: { type: [string, "null"], pattern: "^\\d{4}-\\d{2}-\\d{2}$" }
+        decisionDate: { type: [string, "null"], pattern: "^\\d{4}-\\d{2}-\\d{2}$" }
+    PipelineRecord:
+      type: object
+      required: [id, opportunity, projectId, projectTitle, stage, owner, notes, dueDate, submissionDate, decisionDate, applicationId, awardId, createdAt, updatedAt, history, isDemo]
+      properties:
+        id: { type: string }
+        opportunity: { $ref: "#/components/schemas/Opportunity" }
+        projectId: { type: [string, "null"] }
+        projectTitle: { type: [string, "null"] }
+        stage: { $ref: "#/components/schemas/Stage" }
+        owner: { type: string }
+        notes: { type: string }
+        dueDate: { type: [string, "null"] }
+        submissionDate: { type: [string, "null"] }
+        decisionDate: { type: [string, "null"] }
+        applicationId: { type: [string, "null"] }
+        awardId: { type: [string, "null"] }
+        createdAt: { type: string }
+        updatedAt: { type: string }
+        history: { type: array, items: { $ref: "#/components/schemas/Activity" } }
+        isDemo: { type: boolean }
+    ApplicationInput:
+      type: object
+      required: [pipelineId]
+      properties: { pipelineId: { type: string } }
+    ApplicationSection:
+      type: object
+      required: [id, title, content, reviewed]
+      properties:
+        id: { type: string, minLength: 1, maxLength: 100 }
+        title: { type: string, minLength: 1, maxLength: 200 }
+        content: { type: string, maxLength: 40000 }
+        reviewed: { type: boolean }
+    ChecklistItem:
+      type: object
+      required: [id, title, done]
+      properties:
+        id: { type: string, minLength: 1, maxLength: 100 }
+        title: { type: string, minLength: 1, maxLength: 500 }
+        done: { type: boolean }
+    ApplicationUpdate:
+      type: object
+      required: [revision]
+      properties:
+        revision: { type: string, pattern: "^[a-f0-9]{64}$", description: Revision from the version the editor loaded; prevents silent overwrites }
+        sections: { type: array, minItems: 1, maxItems: 12, items: { $ref: "#/components/schemas/ApplicationSection" } }
+        checklist: { type: array, maxItems: 100, items: { $ref: "#/components/schemas/ChecklistItem" } }
+    Application:
+      type: object
+      required: [id, pipeline, sections, checklist, documents, updatedAt, missingInfo, revision]
+      properties:
+        id: { type: string }
+        pipeline: { $ref: "#/components/schemas/PipelineRecord" }
+        sections: { type: array, items: { $ref: "#/components/schemas/ApplicationSection" } }
+        checklist: { type: array, items: { $ref: "#/components/schemas/ChecklistItem" } }
+        documents: { type: array, items: { $ref: "#/components/schemas/Document" } }
+        updatedAt: { type: string }
+        missingInfo: { type: array, items: { type: string } }
+        revision: { type: string }
+    WorkspaceJoinResult:
+      type: object
+      required: [success, municipalityId]
+      properties:
+        success: { type: boolean }
+        municipalityId: { type: string }
+    DraftInput:
+      type: object
+      required: [sectionId]
+      properties: { sectionId: { type: string, maxLength: 100 } }
+    DraftSuggestion:
+      type: object
+      required: [content, missingInfo, sources, reviewRequired]
+      properties:
+        content: { type: string }
+        missingInfo: { type: array, items: { type: string } }
+        sources: { type: array, items: { type: string } }
+        reviewRequired: { type: boolean }
+    DocumentInput:
+      type: object
+      required: [name, size, contentType]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 200 }
+        size: { type: integer, minimum: 1, maximum: 10485760 }
+        contentType: { type: string, maxLength: 200 }
+    Document:
+      type: object
+      required: [id, name, size, contentType, createdAt]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        size: { type: integer }
+        contentType: { type: string }
+        createdAt: { type: string }
+    DocumentUpload:
+      type: object
+      required: [id, uploadURL, objectPath]
+      properties:
+        id: { type: string }
+        uploadURL: { type: string }
+        objectPath: { type: string }
+    AwardInput:
+      type: object
+      required: [pipelineId, amount, awardDate, periodStart, periodEnd, notes]
+      properties:
+        pipelineId: { type: string }
+        amount: { type: number, exclusiveMinimum: 0, maximum: 100000000000 }
+        awardDate: { type: string, pattern: "^\\d{4}-\\d{2}-\\d{2}$" }
+        periodStart: { type: string, pattern: "^\\d{4}-\\d{2}-\\d{2}$" }
+        periodEnd: { type: string, pattern: "^\\d{4}-\\d{2}-\\d{2}$" }
+        notes: { type: string, maxLength: 20000 }
+    AwardUpdate:
+      type: object
+      properties:
+        amount: { type: number, exclusiveMinimum: 0, maximum: 100000000000 }
+        awardDate: { type: string, pattern: "^\\d{4}-\\d{2}-\\d{2}$" }
+        periodStart: { type: string, pattern: "^\\d{4}-\\d{2}-\\d{2}$" }
+        periodEnd: { type: string, pattern: "^\\d{4}-\\d{2}-\\d{2}$" }
+        notes: { type: string, maxLength: 20000 }
+        completedDate: { type: [string, "null"], pattern: "^\\d{4}-\\d{2}-\\d{2}$" }
+    Award:
+      allOf:
+        - $ref: "#/components/schemas/AwardInput"
+        - type: object
+          required: [id, title, agency, projectTitle, spent, remaining, expenses, milestones, completedDate, isDemo]
+          properties:
+            id: { type: string }
+            title: { type: string }
+            agency: { type: string }
+            projectTitle: { type: [string, "null"] }
+            spent: { type: number }
+            remaining: { type: number }
+            expenses: { type: array, items: { $ref: "#/components/schemas/Expense" } }
+            milestones: { type: array, items: { $ref: "#/components/schemas/Milestone" } }
+            completedDate: { type: [string, "null"] }
+            isDemo: { type: boolean }
+    ExpenseInput:
+      type: object
+      required: [description, amount, date]
+      properties:
+        description: { type: string, minLength: 2, maxLength: 2000 }
+        amount: { type: number, exclusiveMinimum: 0, maximum: 100000000000 }
+        date: { type: string, pattern: "^\\d{4}-\\d{2}-\\d{2}$" }
+    Expense:
+      allOf:
+        - $ref: "#/components/schemas/ExpenseInput"
+        - type: object
+          required: [id, awardId]
+          properties: { id: { type: string }, awardId: { type: string } }
+    MilestoneInput:
+      type: object
+      required: [title, dueDate, deliverable, completedDate]
+      properties:
+        title: { type: string, minLength: 2, maxLength: 300 }
+        dueDate: { type: string, pattern: "^\\d{4}-\\d{2}-\\d{2}$" }
+        deliverable: { type: string, maxLength: 10000 }
+        completedDate: { type: [string, "null"], pattern: "^\\d{4}-\\d{2}-\\d{2}$" }
+    Milestone:
+      allOf:
+        - $ref: "#/components/schemas/MilestoneInput"
+        - type: object
+          required: [id, awardId]
+          properties: { id: { type: string }, awardId: { type: string } }
+    TaskInput:
+      type: object
+      required: [title, owner, dueDate, status]
+      properties:
+        title: { type: string, minLength: 2, maxLength: 500 }
+        owner: { type: string, maxLength: 200 }
+        assigneeUserId: { type: [string, "null"], minLength: 1, maxLength: 100, description: Current municipality member ID. A typed owner name alone never authorizes email. }
+        dueDate: { type: [string, "null"], pattern: "^\\d{4}-\\d{2}-\\d{2}$" }
+        status: { type: string, enum: [Pending, Completed] }
+        pipelineId: { type: [string, "null"] }
+    Task:
+      allOf:
+        - $ref: "#/components/schemas/TaskInput"
+        - type: object
+          required: [id, grantTitle, completedAt, createdAt]
+          properties:
+            id: { type: string }
+            grantTitle: { type: [string, "null"] }
+            completedAt: { type: [string, "null"] }
+            createdAt: { type: string }
+    ReminderPreferencesInput:
+      type: object
+      required: [enabled, grantDeadlines, assignedTasks, reportingMilestones, leadDays, sendHour]
+      properties:
+        enabled: { type: boolean }
+        grantDeadlines: { type: boolean, description: Active saved grants across this workspace }
+        assignedTasks: { type: boolean, description: Pending tasks explicitly assigned to your member ID }
+        reportingMilestones: { type: boolean, description: Incomplete milestones on active awards across this workspace }
+        leadDays: { type: array, minItems: 1, maxItems: 4, uniqueItems: true, items: { type: integer, minimum: 1, maximum: 30 } }
+        sendHour: { type: integer, minimum: 0, maximum: 23, description: "Local reminder hour, never a funder cutoff" }
+    ReminderTimezoneInput:
+      type: object
+      required: [timezone]
+      properties:
+        timezone: { type: string, minLength: 1, maxLength: 100 }
+    ReminderActionConsent:
+      type: object
+      required: [consent]
+      properties:
+        consent: { type: boolean, enum: [true] }
+    ReminderVerificationInput:
+      type: object
+      required: [code]
+      properties:
+        code: { type: string, pattern: "^\\d{8}$" }
+    ReminderTestInput:
+      type: object
+      required: [consent, requestId]
+      properties:
+        consent: { type: boolean, enum: [true] }
+        requestId: { type: string, format: uuid }
+    ReminderServiceStatus:
+      type: object
+      required: [ready, deliveryEnabled, provider, scheduler, publishedUrl, reasons, lastWorkerAt]
+      properties:
+        ready: { type: boolean }
+        deliveryEnabled: { type: boolean }
+        provider: { type: string, enum: [Gmail] }
+        scheduler: { type: string, enum: [disabled, reserved-vm] }
+        publishedUrl: { type: [string, "null"] }
+        reasons: { type: array, items: { type: string } }
+        lastWorkerAt: { type: [string, "null"] }
+    ReminderSettings:
+      type: object
+      required: [timezone, preferences, recipientEmail, emailVerified, verificationExpiresAt, service]
+      properties:
+        timezone: { type: [string, "null"] }
+        preferences: { $ref: "#/components/schemas/ReminderPreferencesInput" }
+        recipientEmail: { type: [string, "null"] }
+        emailVerified: { type: boolean }
+        verificationExpiresAt: { type: [string, "null"] }
+        service: { $ref: "#/components/schemas/ReminderServiceStatus" }
+    ReminderKind:
+      type: string
+      enum: [grant, task, milestone, verification, test]
+    ReminderDeliveryStatus:
+      type: string
+      enum: [queued, preparing, sending, retry, accepted, failed, uncertain, cancelled, expired]
+    ReminderDelivery:
+      type: object
+      required: [id, kind, recordId, dueDate, leadDays, timezone, scheduledAt, status, attempts, providerMessageId, acceptedAt, lastError, createdAt, canRetry, canRecheck]
+      properties:
+        id: { type: string }
+        kind: { $ref: "#/components/schemas/ReminderKind" }
+        recordId: { type: [string, "null"] }
+        dueDate: { type: [string, "null"] }
+        leadDays: { type: [integer, "null"] }
+        timezone: { type: [string, "null"] }
+        scheduledAt: { type: string }
+        status: { $ref: "#/components/schemas/ReminderDeliveryStatus" }
+        attempts: { type: integer }
+        providerMessageId: { type: [string, "null"] }
+        acceptedAt: { type: [string, "null"] }
+        lastError: { type: [string, "null"] }
+        createdAt: { type: string }
+        canRetry: { type: boolean }
+        canRecheck: { type: boolean }
+    Activity:
+      type: object
+      required: [id, action, entityType, entityId, actor, createdAt]
+      properties:
+        id: { type: string }
+        action: { type: string }
+        entityType: { type: string }
+        entityId: { type: string }
+        actor: { type: string }
+        createdAt: { type: string }
+    StageSummary:
+      type: object
+      required: [stage, count]
+      properties: { stage: { $ref: "#/components/schemas/Stage" }, count: { type: integer } }
+    Dashboard:
+      type: object
+      required: [openOpportunities, savedGrants, activeApplications, applicationCount, awardedFunding, pendingTasks, projectCount, upcomingDeadlines, stages, recentActivity, tasks, projects, isDemo]
+      properties:
+        openOpportunities: { type: integer, description: Open opportunities saved in this workspace, not a nationwide federal total }
+        savedGrants: { type: integer }
+        activeApplications: { type: integer }
+        applicationCount: { type: integer, minimum: 0, description: All saved application workspaces in this municipality regardless of their pipeline stage }
+        awardedFunding: { type: number }
+        pendingTasks: { type: integer }
+        projectCount: { type: integer }
+        upcomingDeadlines: { type: array, items: { $ref: "#/components/schemas/PipelineRecord" } }
+        stages: { type: array, items: { $ref: "#/components/schemas/StageSummary" } }
+        recentActivity: { type: array, items: { $ref: "#/components/schemas/Activity" } }
+        tasks: { type: array, items: { $ref: "#/components/schemas/Task" } }
+        projects: { type: array, items: { $ref: "#/components/schemas/Project" } }
+        isDemo: { type: boolean }

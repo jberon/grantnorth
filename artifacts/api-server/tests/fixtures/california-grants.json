@@ -1,0 +1,70 @@
+{
+  "source": "https://publish.data.ca.gov/api/3/action/datastore_search?resource_id=111c8c88-21f6-453c-ae2c-b4785a0624f5",
+  "retrievedOn": "2026-10-09",
+  "note": "Selected, unchanged public fields from four actual official records. Test-only fixtures; never imported by the application or used as a provider fallback.",
+  "records": [
+    {
+      "PortalID": 192603,
+      "GrantID": "CEG",
+      "Status": "active",
+      "LastUpdated": "2026-10-06T20:38:57.000",
+      "AgencyDept": "Governor's Office of Business and Economic Development",
+      "Title": "Cannabis Equity Grants Program for Local Jurisdictions",
+      "Type": "Grant",
+      "Categories": "Housing, Community and Economic Development",
+      "ApplicantType": "Public Agency",
+      "ApplicantTypeNotes": "A local jurisdiction (a city, county, or city and county) that demonstrates an intent to develop a cannabis equity program or that has adopted or operates a cannabis equity program.",
+      "Geography": "Must be a California city, county or city and county.",
+      "MatchingFunds": "Not Required",
+      "EstAmounts": "Dependant on number of submissions received, application process, etc.",
+      "EstAvailFunds": "$15,000,000.00",
+      "OpenDate": "2026-10-08 07:01:00",
+      "ApplicationDeadline": "2026-12-01 23:59:00",
+      "FundingSource": "State",
+      "GrantURL": "https://business.ca.gov/CEG"
+    },
+    {
+      "PortalID": 192810,
+      "GrantID": "Employment Development Department",
+      "Status": "active",
+      "LastUpdated": "2026-10-08T15:15:18.000",
+      "AgencyDept": "Employment Development Department",
+      "Title": "Emergency Medical Services (EMS) Grant for Program Year 2026-27 (PY 26-27)",
+      "Type": "Grant",
+      "Categories": "Disadvantaged Communities; Employment, Labor & Training; Health & Human Services",
+      "ApplicantType": "Nonprofit; Public Agency; Tribal Government",
+      "ApplicantTypeNotes": "Each of the 10 EMS Pilot sites selected by the EMS Intermediary will be eligible to apply for $850,000 to $1,250,000. Final award counts and amounts may be adjusted depending on the number of successfully submitted proposals. No applications from organizations outside of the 10 EMS Pilot sites will be considered.",
+      "Geography": "The 10 Pilot sites operate out of the following counties: Riverside, Contra Costa, Glenn, Butte, Colusa, San Bernadino, Fresno, Kings, Tulare, Los Angeles, Ventura, Sacramento, and San Diego.",
+      "MatchingFunds": "Not Required",
+      "EstAmounts": "Between $850,000.00 and $1,250,000.00",
+      "EstAvailFunds": "$8,500,000.00",
+      "OpenDate": "2026-10-08 07:00:00",
+      "ApplicationDeadline": "2026-11-02 23:59:00",
+      "FundingSource": "Federal"
+    },
+    {
+      "PortalID": 176106,
+      "GrantID": "75990",
+      "Status": "closed",
+      "AgencyDept": "Public Utilities Commission",
+      "Title": "California Advanced Services Fund: Broadband Public Housing Account – July 2026 Cycle",
+      "Type": "Grant; Loan",
+      "ApplicantType": "Business; Nonprofit; Public Agency",
+      "MatchingFunds": "Not Required",
+      "EstAmounts": "Dependant on number of submissions received, application process, etc.",
+      "ApplicationDeadline": "2026-07-01 23:59:00"
+    },
+    {
+      "PortalID": 171528,
+      "Status": "closed",
+      "AgencyDept": "Department of Housing and Community Development",
+      "Title": "2026 MHP Gap Funding NOFA",
+      "Type": "Loan",
+      "ApplicantType": "Business; Nonprofit; Public Agency; Tribal Government",
+      "MatchingFunds": "Not Required",
+      "EstAmounts": "Dependant on number of submissions received, application process, etc.",
+      "EstAvailFunds": "$240,000,000.00",
+      "ApplicationDeadline": "2026-06-05 16:00:00"
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "ir0Sfo1Drm1zyaKd_qF3W"
+uri = "file://artifacts/municipal-grant-ai/public/brand/grantnorth-social-v1.png"
+type = "image"
+title = "GrantNorth share preview"
+description = "The 1200×630 branded cover for Messages and social link previews, with a custom civic illustration and matching GrantNorth identity."
+logical_id = "8cb84eea-6bb6-492e-84a8-24278d52b4d0"
+content_hash = "sha256:3c582f9615497ed4bd395233e84a9662ad631b5218ceb73168116f5bdbb515f5"
+size = 491149
+mtime_ms = 1791596737146
+storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:56b74890-0282-4769-bdf2-7abf70b2f1ad/8cb84eea-6bb6-492e-84a8-24278d52b4d0/5f1cc30c-fc90-4996-850e-e96c697be0a9"
+storage_version_token = "1791597204081304"
+content_type = "image/png"

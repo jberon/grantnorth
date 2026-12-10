@@ -1,0 +1,11 @@
+- [Product boundaries](product-boundaries.md) — grant-seeker scope, real data, independent accounts, no Replit in customer copy, no custom development.
+- [Phone presentation](phone-presentation.md) — user chose phone-friendly cards for wide tables while retaining desktop tables and full functionality.
+- [Embedded preview verification](embedded-preview-verification.md) — first-party screenshots can pass while the user's embedded preview loses session cookies.
+- [Federal notice provenance](federal-notice-provenance.md) — Grants.gov synopsis agencyName can contain contact text, not the funding agency.
+- [Account provider choice](account-provider-choice.md) — app-owned accounts avoid another provider setup; recovery must work without pretending to send email.
+- [Cross-window account notices](cross-window-account-notices.md) — separate BroadcastChannel objects can echo within one window and interrupt one-time recovery-code acknowledgment.
+- [Protected Git metadata](protected-git-metadata.md) — optional Git hygiene checks may request a protected index lock; do not broaden permissions just to finish a check.
+- [Workflow reconciliation](workflow-reconciliation.md) — a failed managed workflow can leave an older server holding its port after merges.
+- [Publishing diagnosis](publishing-diagnosis.md) — a healthy live URL can belong to an older release while the latest publish failed; inspect attempt history.
+- [Email provider choice](email-provider-choice.md) — Gmail was an app-callable capability choice, not a permanent provider requirement; recheck integrations before activation.
+- [State source verification](state-source-verification.md) — an official grant-directory feed or HTTP 200 is not proof of usable individual grant notices.

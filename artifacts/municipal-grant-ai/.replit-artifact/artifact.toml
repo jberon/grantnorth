@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "GrantNorth"
+description = "Grant-seeker software for U.S. municipalities to discover federal and state opportunities, manage municipal projects and applications, and track awarded grants with isolated organizational workspaces."
+version = "1.0.0"
+id = "artifacts/municipal-grant-ai"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 19384
+
+[services.development]
+run = "pnpm --filter @workspace/municipal-grant-ai run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/municipal-grant-ai", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/municipal-grant-ai/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "19384"
+BASE_PATH = "/"

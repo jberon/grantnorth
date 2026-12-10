@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1200" height="630" viewBox="0 0 1200 630">
+  <defs>
+    <linearGradient id="fade" x1="0" x2="1">
+      <stop offset="0" stop-color="#102540"/><stop offset="0.35" stop-color="#102540" stop-opacity="0.85"/><stop offset="1" stop-color="#102540" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bot" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0.7" stop-color="#102540" stop-opacity="0"/><stop offset="1" stop-color="#102540" stop-opacity="0.45"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="630" fill="#102540"/>
+  <image x="708" y="0" width="492" height="630" xlink:href="__SCENE__" preserveAspectRatio="none"/>
+  <rect x="700" y="0" width="200" height="630" fill="url(#fade)"/>
+  <rect x="640" y="0" width="560" height="630" fill="url(#bot)"/>
+  <g transform="translate(76,78) scale(1.25)">
+    <rect width="64" height="64" rx="14" fill="#173458"/>
+    <path d="M32 9 L32 41 L17 49 Z" fill="#7fd6cb"/>
+    <path d="M32 9 L47 49 L32 41 Z" fill="#29ad9f"/>
+    <rect x="14" y="53" width="36" height="3.5" rx="1.75" fill="#f8f6f2"/>
+  </g>
+  <text x="72" y="296" font-family="Public Sans" font-weight="800" font-size="106" letter-spacing="-3" fill="#f8f6f2">Grant<tspan dx="-6" fill="#3cc4b4">North</tspan></text>
+  <rect x="78" y="338" width="64" height="5" fill="#29ad9f"/>
+  <rect x="142" y="340" width="380" height="1.5" fill="#f8f6f2" fill-opacity="0.22"/>
+  <text font-family="Public Sans" font-weight="600" font-size="44" letter-spacing="-0.8" fill="#f8f6f2">
+    <tspan x="76" y="420">Find funding.</tspan><tspan x="76" y="476" fill="#c9d6e6">Move your community forward.</tspan>
+  </text>
+  <text x="78" y="560" font-family="IBM Plex Mono" font-weight="500" font-size="19" letter-spacing="2.6" fill="#8fa5c2">FOR CITY, TOWN &amp; COUNTY TEAMS</text>
+</svg>

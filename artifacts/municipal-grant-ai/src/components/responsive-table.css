@@ -1,0 +1,44 @@
+/*
+ * Phone-friendly records for data tables.
+ * Add className "rtable" to a <table>. Below 768px each row becomes a stacked,
+ * labeled card using the SAME DOM nodes (no duplicate markup, ids, dialogs or
+ * remounts on resize). Cells use data-label for their visible label,
+ * data-primary for the title cell and data-actions for control cells.
+ * Keep role="table" and an accessible name on the table: WebKit can otherwise
+ * drop its table semantics when its display changes. Headers stay available
+ * to assistive technology even when they are visually clipped on phones.
+ */
+@media (max-width: 767.98px) {
+  .rtable, .rtable tbody, .rtable tfoot, .rtable tr, .rtable td { display: block; width: 100%; }
+  .rtable { min-width: 0 !important; }
+  .rtable thead {
+    position: absolute; width: 1px; height: 1px; overflow: hidden;
+    clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap;
+  }
+  .rtable tbody tr { padding: 0.875rem 1rem; }
+  .rtable tbody tr + tr, .rtable tbody tr:first-child { border-top-width: 1px; }
+  .rtable tbody tr:first-child { border-top-width: 0; }
+  .rtable td {
+    display: grid; grid-template-columns: minmax(6.5rem, 38%) minmax(0, 1fr);
+    column-gap: 0.75rem; align-items: baseline;
+    padding: 0.3rem 0 !important; max-width: none !important;
+    text-align: right; white-space: normal !important; overflow-wrap: anywhere;
+  }
+  .rtable td > * { grid-column: 2; min-width: 0; }
+  .rtable td[data-label]::before {
+    content: attr(data-label); grid-column: 1; grid-row: 1 / span 4; text-align: left;
+    font-family: var(--app-font-mono); font-size: 0.6875rem; letter-spacing: 0.08em;
+    text-transform: uppercase; color: hsl(var(--muted-foreground)); font-weight: 400;
+  }
+  .rtable td[data-label] > .h-1, .rtable td[data-label] > span.h-1\.5 { justify-self: end; }
+  .rtable td[data-primary] { display: block; text-align: left; padding-bottom: 0.5rem !important; font-size: 0.9375rem; }
+  .rtable td[data-primary] .line-clamp-2 { -webkit-line-clamp: unset; display: block; overflow: visible; }
+  .rtable td[data-actions] { display: block; padding-top: 0.5rem !important; }
+  .rtable td[data-actions] > div { justify-content: flex-start; flex-wrap: wrap; }
+  .rtable td[data-actions] a, .rtable td[data-actions] button {
+    min-height: 2.75rem; min-width: 2.75rem; display: inline-flex; align-items: center; justify-content: center;
+  }
+  .rtable td:empty { display: none; }
+  .rtable tfoot tr { padding: 0.75rem 1rem; }
+  .rtable tfoot td { padding: 0.2rem 0 !important; }
+}
