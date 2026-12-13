@@ -28,6 +28,14 @@ Final submission happens in the funding agency's own system. GrantNorth prepares
 - **Independent accounts.** Staff sign in with an email address and password. A private recovery code resets a forgotten password, and each reset signs out all sessions.
 - **Works on phones.** Wide tables become cards on small screens, and the full workflow is available on iPhone and desktop.
 
+## How this was built
+
+I'm an AI product leader, not a software engineer. I made the product calls, and AI coding agents wrote the code.
+
+- **The calls, in my own words.** The agent kept a record of the boundaries I set in [`product-boundaries.md`](.agents/memory/product-boundaries.md). Three of them: "This is grant-seeker software, NOT a platform for municipalities to distribute grants." "The first release should be useful to a municipality without custom development." "I don't want sample data I want this to work for real."
+- **Real sources only.** Opportunities come from Grants.gov and official state feeds, and each one links back to its source. [State grant sources](docs/state-grant-sources.md) records what is covered and says plainly that it is not universal state coverage.
+- **The checks.** Two written records show how the product was tested: a [readiness audit](docs/readiness-audit.md) and a [full functional verification](docs/functional-verification.md) that walks the project-to-award workflow through the real interface. They list what was tested, what failed and what was fixed.
+
 ## Technology
 
 - **Frontend:** React, Vite, Tailwind CSS, TanStack Query and Wouter
