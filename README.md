@@ -94,3 +94,7 @@ pnpm --filter @workspace/scripts exec tsx ../artifacts/api-server/tests/local-au
 ```
 
 The `artifacts/api-server/tests` and `artifacts/municipal-grant-ai/tests` folders contain additional tests for authentication, grant-source mapping, deadlines, reminders and sharing metadata.
+
+## License
+
+[MIT](LICENSE)
