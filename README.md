@@ -8,7 +8,9 @@
 
 **Try it:** [the live app](https://grant-north.replit.app). Create an account to get started.
 
-![GrantNorth homepage](docs/screenshots/homepage.jpg)
+![Walkthrough of the live app in a sample town's workspace: the funding overview, a sidewalk and lighting project with its budget and local match, a fit check against federal listings, a saved grant's stages, and an AI-suggested first draft that lists what it couldn't fill in](docs/images/walkthrough.gif)
+
+<sub>An 18-second walkthrough of the live app, captured screen by screen in a sample town's workspace.</sub>
 
 ## What it does
 
