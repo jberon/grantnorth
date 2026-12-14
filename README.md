@@ -6,6 +6,8 @@
 
 **GrantNorth is a grant-seeker workspace for U.S. cities, towns and counties.** Municipal staff use it to find federal and state funding for real projects, decide what to pursue, prepare applications with AI assistance, and keep track of awards after they arrive. Everything stays in one shared record.
 
+**Try it:** [the live app](https://grant-north.replit.app). Create an account to get started.
+
 ![GrantNorth homepage](docs/screenshots/homepage.jpg)
 
 ## What it does
